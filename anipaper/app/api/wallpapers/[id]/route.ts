@@ -4,11 +4,12 @@ import { requireAdminUser } from "@/server/auth/admin-guard";
 import { deleteWallpaper, updateWallpaper } from "@/server/wallpapers/wallpaper-service";
 import { wallpaperInputSchema } from "@/server/wallpapers/wallpaper-validation";
 
-export async function PATCH(request: Request, { params }: { params: { id: string } }) {
+export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }) {
   try {
     await requireAdminUser();
+    const { id } = await context.params;
     const body = wallpaperInputSchema.parse(await request.json());
-    const data = await updateWallpaper(params.id, body);
+    const data = await updateWallpaper(id, body);
     return NextResponse.json({ ok: true, data });
   } catch (error) {
     if (error instanceof z.ZodError) {
@@ -20,10 +21,11 @@ export async function PATCH(request: Request, { params }: { params: { id: string
   }
 }
 
-export async function DELETE(_: Request, { params }: { params: { id: string } }) {
+export async function DELETE(_: Request, context: { params: Promise<{ id: string }> }) {
   try {
     await requireAdminUser();
-    await deleteWallpaper(params.id);
+    const { id } = await context.params;
+    await deleteWallpaper(id);
     return NextResponse.json({ ok: true });
   } catch (error) {
     const message = error instanceof Error ? error.message : "DELETE_FAILED";

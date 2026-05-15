@@ -1,0 +1,1 @@
+export function Input(props: React.InputHTMLAttributes<HTMLInputElement>) { return <input {...props} className={'w-full rounded border border-white/20 bg-black/20 px-3 py-2 ' + (props.className ?? '')} />; }

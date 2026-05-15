@@ -4,8 +4,9 @@ import { SESSION_COOKIE_NAME } from "@/lib/constants";
 import { getSessionUser } from "@/server/auth/session-service";
 import { authorizeDownload } from "@/server/downloads/download-service";
 
-export async function GET(request: Request, { params }: { params: { wallpaperId: string } }) {
+export async function GET(request: Request, context: { params: Promise<{ wallpaperId: string }> }) {
   try {
+    const { wallpaperId } = await context.params;
     const { searchParams } = new URL(request.url);
     const assetType = (searchParams.get("assetType") ?? "FREE_WATERMARKED") as
       | "ORIGINAL"
@@ -19,7 +20,7 @@ export async function GET(request: Request, { params }: { params: { wallpaperId:
 
     const result = await authorizeDownload({
       userId: user?.id ?? null,
-      wallpaperId: params.wallpaperId,
+      wallpaperId,
       assetType,
     });
 
