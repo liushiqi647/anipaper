@@ -1,0 +1,208 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum WallpaperStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum SourceType {
+  ORIGINAL
+  LICENSED
+  REPOSTED
+  AI_GENERATED
+}
+
+enum AssetType {
+  ORIGINAL
+  DESKTOP
+  MOBILE
+  TABLET
+  PREVIEW_WATERMARKED
+  FREE_WATERMARKED
+}
+
+enum PointLedgerType {
+  CHECK_IN
+  INVITE_REWARD
+  DOWNLOAD
+  ADMIN_ADJUSTMENT
+}
+
+model User {
+  id          String   @id @default(cuid())
+  email       String   @unique
+  displayName String?
+  avatarUrl   String?
+  points      Int      @default(0)
+  inviteCode  String   @unique
+  invitedById String?
+  invitedBy   User?    @relation("UserInvites", fields: [invitedById], references: [id])
+  invitees    User[]   @relation("UserInvites")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  sessions    Session[]
+  favorites   Favorite[]
+  pointLedger PointLedger[]
+  checkIns    CheckIn[]
+  downloads   Download[]
+}
+
+model EmailOtp {
+  id         String   @id @default(cuid())
+  email      String
+  codeHash   String
+  expiresAt  DateTime
+  attempts   Int      @default(0)
+  consumedAt DateTime?
+  createdAt  DateTime @default(now())
+
+  @@index([email, createdAt])
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Wallpaper {
+  id           String          @id @default(cuid())
+  title        String
+  slug         String          @unique
+  description  String?
+  status       WallpaperStatus @default(DRAFT)
+  sourceType   SourceType
+  sourceAuthor String?
+  sourceUrl    String?
+  sourceNote   String?
+  categoryId   String
+  pointPrice   Int             @default(10)
+  publishedAt  DateTime?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  category    Category         @relation(fields: [categoryId], references: [id])
+  assets      WallpaperAsset[]
+  tags        WallpaperTag[]
+  favorites   Favorite[]
+  downloads   Download[]
+  pointLedger PointLedger[]
+
+  @@index([status, publishedAt])
+}
+
+model WallpaperAsset {
+  id          String   @id @default(cuid())
+  wallpaperId String
+  type        AssetType
+  path        String
+  width       Int
+  height      Int
+  size        Int
+  mimeType    String
+  createdAt   DateTime @default(now())
+
+  wallpaper Wallpaper @relation(fields: [wallpaperId], references: [id], onDelete: Cascade)
+
+  @@unique([wallpaperId, type])
+}
+
+model Category {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  wallpapers Wallpaper[]
+}
+
+model Tag {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  wallpapers WallpaperTag[]
+}
+
+model WallpaperTag {
+  id          String @id @default(cuid())
+  wallpaperId String
+  tagId       String
+
+  wallpaper Wallpaper @relation(fields: [wallpaperId], references: [id], onDelete: Cascade)
+  tag       Tag       @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@unique([wallpaperId, tagId])
+}
+
+model Favorite {
+  id          String   @id @default(cuid())
+  userId      String
+  wallpaperId String
+  createdAt   DateTime @default(now())
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  wallpaper Wallpaper @relation(fields: [wallpaperId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, wallpaperId])
+}
+
+model PointLedger {
+  id            String          @id @default(cuid())
+  userId        String
+  type          PointLedgerType
+  amount        Int
+  reason        String
+  wallpaperId   String?
+  relatedUserId String?
+  createdAt     DateTime        @default(now())
+
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  wallpaper Wallpaper? @relation(fields: [wallpaperId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+}
+
+model CheckIn {
+  id        String   @id @default(cuid())
+  userId    String
+  date      String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date])
+}
+
+model Download {
+  id          String   @id @default(cuid())
+  userId      String
+  wallpaperId String
+  assetType   AssetType
+  pointsSpent Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  wallpaper Wallpaper @relation(fields: [wallpaperId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}

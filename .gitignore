@@ -1,1 +1,6 @@
 .superpowers/
+node_modules/
+.next/
+anipaper/.env
+anipaper/uploads/wallpapers/*
+!anipaper/uploads/wallpapers/.gitkeep
